@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#140E33" />
+  <title>Chirpy Dash — 100-Level Retro Arcade Platformer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Crisp 16-bit Logical Canvas (640x360 scaled cleanly to viewport) -->
+    <canvas id="gameCanvas" width="640" height="360" aria-label="Chirpy Dash Arcade Canvas"></canvas>
+
+    <!-- Compact Top Arcade HUD (visible during gameplay) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-pill hud-score">
+          <span class="hud-label">SCORE</span>
+          <span id="hudScore" class="hud-val">000000</span>
+        </div>
+        <div class="hud-pill hud-lives" title="Lives">
+          <span class="hud-icon">♥</span>
+          <span id="hudLives" class="hud-val">3</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <span id="hudLevelCode" class="hud-stage-code">W1-1</span>
+        <span id="hudWorldName" class="hud-world-name">Cozy Living Room</span>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill hud-chicks" title="Remaining Chicks">
+          <span class="hud-icon">🐥</span>
+          <span id="hudChicks" class="hud-val">4</span>
+          <span id="hudChainBadge" class="hud-chain hidden">x0</span>
+        </div>
+        <div id="hudTimerPill" class="hud-pill hud-timer" title="Time">
+          <span class="hud-label">TIME</span>
+          <span id="hudTimer" class="hud-val">60</span>
+        </div>
+        <button id="btnHudMute" class="hud-btn" type="button" aria-label="Toggle Sound">🔊</button>
+        <button id="btnHudPause" class="hud-btn" type="button" aria-label="Pause Game">❚❚</button>
+      </div>
+    </header>
+
+    <!-- Ergonomic Multi-Touch Arcade Controls (bottom corners) -->
+    <div id="touchControls" class="touch-controls hidden">
+      <!-- Left: Sliding Thumb D-Pad Zone -->
+      <div id="dpadZone" class="dpad-zone" aria-label="Directional Pad">
+        <div id="btnLeft" class="ctrl-btn dpad-btn dpad-left" aria-label="Move Left">
+          <span class="arrow-glyph">◀</span>
+        </div>
+        <div id="btnRight" class="ctrl-btn dpad-btn dpad-right" aria-label="Move Right">
+          <span class="arrow-glyph">▶</span>
+        </div>
+      </div>
+
+      <!-- Right: Action Buttons (Throw + Jump) -->
+      <div class="action-zone">
+        <div id="btnThrow" class="ctrl-btn action-btn throw-btn empty" aria-label="Throw Item">
+          <canvas id="throwPreviewCanvas" width="24" height="24" class="throw-preview hidden"></canvas>
+          <span id="throwLabel" class="btn-sub">THROW</span>
+        </div>
+        <div id="btnJump" class="ctrl-btn action-btn jump-btn" aria-label="Jump">
+          <span class="btn-main">▲</span>
+          <span class="btn-sub">JUMP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE SCREEN -->
+    <section id="screenTitle" class="overlay-screen screen-title">
+      <div class="arcade-card title-card">
+        <div class="title-badge">16-BIT RETRO ARCADE · 100 STAGES</div>
+        <div class="title-hero-row">
+          <canvas id="titleSpriteBird" width="48" height="48" class="pixel-icon"></canvas>
+          <div class="title-wordmark">
+            <h1>CHIRPY <span>DASH</span></h1>
+            <p class="title-tagline">Wrap-Around Chick Rescue Gauntlet</p>
+          </div>
+          <canvas id="titleSpriteChick" width="36" height="36" class="pixel-icon"></canvas>
+        </div>
+
+        <div class="title-stats">
+          <div class="stat-chip">HI-SCORE <strong id="titleHighScore">0</strong></div>
+          <div class="stat-chip">STARS <strong id="titleTotalStars">★ 0 / 300</strong></div>
+          <div class="stat-chip">UNLOCKED <strong id="titleUnlocked">W1-1</strong></div>
+        </div>
+
+        <div class="title-actions">
+          <button id="btnPlay" class="arcade-btn primary" type="button">▶ PLAY</button>
+          <button id="btnLevelSelect" class="arcade-btn secondary" type="button">★ LEVEL SELECT (1–100)</button>
+          <div class="title-secondary-row">
+            <button id="btnHowToPlay" class="arcade-btn ghost" type="button">? HOW TO PLAY</button>
+            <button id="btnTitleMute" class="arcade-btn ghost" type="button">🔊 SOUND ON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECT SCREEN (10 WORLDS, 100 LEVELS) -->
+    <section id="screenLevels" class="overlay-screen screen-levels hidden">
+      <div class="levels-shell">
+        <div class="levels-header">
+          <button id="btnLevelsBack" class="arcade-btn small ghost" type="button">◀ BACK</button>
+          <div class="levels-title-group">
+            <h2>SELECT STAGE (1–100)</h2>
+            <span id="levelsStarSummary" class="levels-stars-summary">★ 0 / 300</span>
+          </div>
+          <div class="world-jump-bar" id="worldJumpBar"></div>
+        </div>
+        <div id="worldsGridContainer" class="worlds-scroll"></div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY MODAL -->
+    <section id="screenHowTo" class="overlay-screen hidden">
+      <div class="arcade-card howto-card">
+        <div class="modal-header">
+          <h2>HOW TO PLAY</h2>
+          <button id="btnHowToClose" class="arcade-btn small ghost" type="button">✕ CLOSE</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-item">
+            <canvas data-sprite="chickYellow" width="32" height="32" class="pixel-icon"></canvas>
+            <div>
+              <h3>Rescue &amp; Chain Chicks</h3>
+              <p>Touch yellow chicks and green sunglasses chicks (W2+) to form a trailing chain, then dash through the glowing <strong>EXIT</strong> door!</p>
+            </div>
+          </div>
+          <div class="howto-item">
+            <canvas data-sprite="cat" width="32" height="32" class="pixel-icon"></canvas>
+            <div>
+              <h3>Dodge Cats &amp; Wall Iguanas</h3>
+              <p>Cats leap to chase you; Iguanas (W3+) crawl walls &amp; ceilings. If they touch your chain, detached chicks scatter!</p>
+            </div>
+          </div>
+          <div class="howto-item">
+            <canvas data-sprite="prop" width="32" height="32" class="pixel-icon"></canvas>
+            <div>
+              <h3>Grab &amp; Throw Props</h3>
+              <p>Run over teacups, phones, pots, or bottles to hold them. Tap <strong>THROW</strong> to bonk enemies off-screen for bonus points!</p>
+            </div>
+          </div>
+          <div class="howto-item">
+            <canvas data-sprite="door" width="32" height="36" class="pixel-icon"></canvas>
+            <div>
+              <h3>3-Star Mastery &amp; Bonus Rounds</h3>
+              <p>★ Clear · ★★ Time Bonus · ★★★ Deliver all chicks in ONE trip for <strong>PERFECT RESCUE</strong>! Every 5th stage is a Bonus Round!</p>
+            </div>
+          </div>
+        </div>
+        <div class="howto-controls-tip">
+          <strong>Touch:</strong> Slide thumb smoothly between ◀ / ▶ · Tap JUMP &amp; THROW simultaneously · <strong>Keyboard:</strong> Arrows/WASD + Space/Z + X/Shift
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE OVERLAY -->
+    <section id="screenPause" class="overlay-screen hidden">
+      <div class="arcade-card compact-card">
+        <h2>PAUSED</h2>
+        <p id="pauseStageLabel" class="card-sub">W1-1 · Cozy Living Room</p>
+        <div class="stack-actions">
+          <button id="btnResume" class="arcade-btn primary" type="button">▶ RESUME</button>
+          <button id="btnRestart" class="arcade-btn secondary" type="button">↻ RESTART STAGE</button>
+          <button id="btnPauseLevels" class="arcade-btn ghost" type="button">★ LEVEL SELECT</button>
+          <button id="btnPauseTitle" class="arcade-btn ghost" type="button">⌂ TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE CLEAR / BONUS CLEAR OVERLAY -->
+    <section id="screenClear" class="overlay-screen hidden">
+      <div class="arcade-card clear-card">
+        <div id="clearRibbon" class="clear-ribbon">STAGE CLEAR!</div>
+        <h2 id="clearStageTitle">W1-1 COMPLETE</h2>
+        <div id="clearStars" class="star-row">★★★</div>
+        <div id="clearPerfectBadge" class="perfect-badge hidden">★ PERFECT SINGLE-TRIP RESCUE! ★</div>
+        <div id="clearBreakdown" class="breakdown-box"></div>
+        <div class="clear-actions">
+          <button id="btnNextStage" class="arcade-btn primary" type="button">NEXT STAGE ▶</button>
+          <div class="title-secondary-row">
+            <button id="btnReplayClear" class="arcade-btn secondary" type="button">↻ REPLAY</button>
+            <button id="btnClearLevels" class="arcade-btn ghost" type="button">★ STAGES</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <section id="screenGameOver" class="overlay-screen hidden">
+      <div class="arcade-card compact-card">
+        <h2 class="danger-text">GAME OVER</h2>
+        <p id="gameOverReason" class="card-sub">Out of Lives!</p>
+        <div class="breakdown-box">
+          <div class="bd-row"><span>FINAL SCORE</span><strong id="goScore">0</strong></div>
+          <div class="bd-row"><span>HIGH SCORE</span><strong id="goHighScore">0</strong></div>
+        </div>
+        <div class="stack-actions">
+          <button id="btnRetryGameOver" class="arcade-btn primary" type="button">↻ TRY AGAIN</button>
+          <button id="btnGoLevels" class="arcade-btn secondary" type="button">★ LEVEL SELECT</button>
+          <button id="btnGoTitle" class="arcade-btn ghost" type="button">⌂ TITLE SCREEN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PORTRAIT ORIENTATION PROMPT -->
+    <div id="portraitPrompt" class="portrait-prompt hidden" role="dialog" aria-modal="true">
+      <div class="arcade-card compact-card">
+        <div class="rotate-icon">📱↻</div>
+        <h2>ROTATE TO LANDSCAPE</h2>
+        <p class="card-sub">Chirpy Dash is tuned for wide 16-bit arcade action with ergonomic two-thumb controls.</p>
+        <button id="btnDismissPortrait" class="arcade-btn secondary" type="button">PLAY IN PORTRAIT ANYWAY</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/sprites.js"></script>
+  <script defer src="js/worlds.js"></script>
+  <script defer src="js/levelGen.js"></script>
+  <script defer src="js/physics.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/ui.js"></script>
+</body>
+</html>

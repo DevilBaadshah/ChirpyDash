@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Chirpy Dash</string>
+    <string name="game_webview_description">Chirpy Dash arcade game screen</string>
+</resources>

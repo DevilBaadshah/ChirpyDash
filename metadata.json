@@ -1,0 +1,6 @@
+{
+  "name": "Chirpy Dash",
+  "description": "Retro 16-bit arcade platformer inspired by Flicky with 100 deterministic levels across 10 themed worlds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
